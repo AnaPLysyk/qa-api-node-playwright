@@ -1,0 +1,573 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "API de agendamentos (fictícia)",
+    "version": "1.0.0",
+    "description": "Projeto de demonstração: criar, consultar e cancelar agendamentos. Dados em memória; nada é gravado em disco."
+  },
+  "components": {
+    "schemas": {}
+  },
+  "paths": {
+    "/api/v1/saude": {
+      "get": {
+        "summary": "Verifica se a API está no ar",
+        "tags": [
+          "Saúde"
+        ],
+        "responses": {
+          "200": {
+            "description": "API respondendo.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "API respondendo.",
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "example": "ok"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agendamentos": {
+      "post": {
+        "summary": "Cria um agendamento",
+        "tags": [
+          "Agendamentos"
+        ],
+        "description": "Reserva um horário para um profissional. Não exige autenticação (esta versão não tem login). Falha com 409 se o profissional já tem um agendamento confirmado exatamente nesse horário.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "cliente",
+                  "profissional",
+                  "inicio"
+                ],
+                "additionalProperties": false,
+                "properties": {
+                  "cliente": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "profissional": {
+                    "type": "string",
+                    "minLength": 2,
+                    "maxLength": 80
+                  },
+                  "inicio": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Data e hora no formato ISO 8601. Precisa estar no futuro."
+                  }
+                }
+              },
+              "example": {
+                "cliente": "Maria Souza",
+                "profissional": "Dra. Helena Prado",
+                "inicio": "2030-05-10T13:00:00.000Z"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Agendamento criado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Agendamento criado.",
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "cliente",
+                    "profissional",
+                    "inicio",
+                    "status",
+                    "criadoEm"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "cliente": {
+                      "type": "string"
+                    },
+                    "profissional": {
+                      "type": "string"
+                    },
+                    "inicio": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Início do atendimento em UTC."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "confirmado",
+                        "cancelado"
+                      ]
+                    },
+                    "criadoEm": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "canceladoEm": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Só existe depois do cancelamento."
+                    }
+                  }
+                },
+                "example": {
+                  "id": "3f1c2a9e-6b1d-4a8e-9f0a-2d7c5b8e1a44",
+                  "cliente": "Maria Souza",
+                  "profissional": "Dra. Helena Prado",
+                  "inicio": "2030-05-10T13:00:00.000Z",
+                  "status": "confirmado",
+                  "criadoEm": "2030-05-01T12:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Dados inválidos (campo ausente, vazio ou data mal formatada).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Dados inválidos (campo ausente, vazio ou data mal formatada).",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Horário já ocupado para esse profissional.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Horário já ocupado para esse profissional.",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Horário no passado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Horário no passado.",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agendamentos/{id}": {
+      "get": {
+        "summary": "Consulta um agendamento pelo identificador",
+        "tags": [
+          "Agendamentos"
+        ],
+        "description": "Não exige autenticação.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Identificador devolvido na criação."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agendamento encontrado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Agendamento encontrado.",
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "cliente",
+                    "profissional",
+                    "inicio",
+                    "status",
+                    "criadoEm"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "cliente": {
+                      "type": "string"
+                    },
+                    "profissional": {
+                      "type": "string"
+                    },
+                    "inicio": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Início do atendimento em UTC."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "confirmado",
+                        "cancelado"
+                      ]
+                    },
+                    "criadoEm": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "canceladoEm": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Só existe depois do cancelamento."
+                    }
+                  }
+                },
+                "example": {
+                  "id": "3f1c2a9e-6b1d-4a8e-9f0a-2d7c5b8e1a44",
+                  "cliente": "Maria Souza",
+                  "profissional": "Dra. Helena Prado",
+                  "inicio": "2030-05-10T13:00:00.000Z",
+                  "status": "confirmado",
+                  "criadoEm": "2030-05-01T12:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador que não é um UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Identificador que não é um UUID.",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe agendamento com esse identificador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Não existe agendamento com esse identificador.",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/agendamentos/{id}/cancelamento": {
+      "post": {
+        "summary": "Cancela um agendamento",
+        "tags": [
+          "Agendamentos"
+        ],
+        "description": "Muda o status para \"cancelado\" e libera o horário. Cancelar duas vezes não é silencioso: a segunda chamada responde 409 com o código AGENDAMENTO_JA_CANCELADO.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "description": "Identificador devolvido na criação."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Agendamento cancelado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Agendamento cancelado.",
+                  "type": "object",
+                  "required": [
+                    "id",
+                    "cliente",
+                    "profissional",
+                    "inicio",
+                    "status",
+                    "criadoEm"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "cliente": {
+                      "type": "string"
+                    },
+                    "profissional": {
+                      "type": "string"
+                    },
+                    "inicio": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Início do atendimento em UTC."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "confirmado",
+                        "cancelado"
+                      ]
+                    },
+                    "criadoEm": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "canceladoEm": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Só existe depois do cancelamento."
+                    }
+                  }
+                },
+                "example": {
+                  "id": "3f1c2a9e-6b1d-4a8e-9f0a-2d7c5b8e1a44",
+                  "cliente": "Maria Souza",
+                  "profissional": "Dra. Helena Prado",
+                  "inicio": "2030-05-10T13:00:00.000Z",
+                  "status": "confirmado",
+                  "criadoEm": "2030-05-01T12:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Identificador que não é um UUID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Identificador que não é um UUID.",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Não existe agendamento com esse identificador.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "Não existe agendamento com esse identificador.",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O agendamento já estava cancelado.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "description": "O agendamento já estava cancelado.",
+                  "type": "object",
+                  "required": [
+                    "codigo",
+                    "mensagem"
+                  ],
+                  "properties": {
+                    "codigo": {
+                      "type": "string",
+                      "example": "HORARIO_INDISPONIVEL"
+                    },
+                    "mensagem": {
+                      "type": "string",
+                      "example": "O profissional já tem um agendamento confirmado nesse horário."
+                    },
+                    "detalhes": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "Agendamentos",
+      "description": "Reservas de horário por profissional."
+    },
+    {
+      "name": "Saúde",
+      "description": "Verificação de que a API está no ar."
+    }
+  ]
+}

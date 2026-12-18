@@ -1,0 +1,31 @@
+{
+  "name": "qa-api-node-playwright",
+  "version": "1.0.0",
+  "description": "API fictícia de agendamentos (Node.js, TypeScript, Fastify) testada com Playwright e Gherkin.",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "typecheck": "tsc --noEmit",
+    "openapi:gerar": "tsx scripts/contrato-openapi.ts",
+    "openapi:check": "tsx scripts/contrato-openapi.ts --check",
+    "test": "bddgen && playwright test",
+    "test:relatorio": "playwright show-report"
+  },
+  "dependencies": {
+    "@fastify/swagger": "^9.10.0",
+    "@fastify/swagger-ui": "^6.1.5",
+    "fastify": "^5.12.10"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "playwright-bdd": "^9.2.1",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}
