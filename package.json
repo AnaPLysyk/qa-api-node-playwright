@@ -15,7 +15,9 @@
     "openapi:check": "tsx scripts/contrato-openapi.ts --check",
     "resumo:ci": "tsx scripts/resumo-ci.ts",
     "test": "bddgen && playwright test",
-    "test:relatorio": "playwright show-report"
+    "test:relatorio": "playwright show-report",
+    "rastreabilidade": "tsx scripts/conferir-rastreabilidade.ts",
+    "sonar:conferir": "node scripts/conferir-sonar.mjs"
   },
   "dependencies": {
     "@fastify/swagger": "^9.10.0",
@@ -25,6 +27,8 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
     "playwright-bdd": "^9.2.1",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3"

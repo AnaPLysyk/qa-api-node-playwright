@@ -207,11 +207,11 @@
             }
           },
           "415": {
-            "description": "Content-Type diferente de application/json.",
+            "description": "Corpo enviado sem Content-Type. Com um Content-Type não JSON que o servidor aceita ler (por exemplo text/plain), a resposta é 400 DADOS_INVALIDOS.",
             "content": {
               "application/json": {
                 "schema": {
-                  "description": "Content-Type diferente de application/json.",
+                  "description": "Corpo enviado sem Content-Type. Com um Content-Type não JSON que o servidor aceita ler (por exemplo text/plain), a resposta é 400 DADOS_INVALIDOS.",
                   "type": "object",
                   "required": [
                     "codigo",

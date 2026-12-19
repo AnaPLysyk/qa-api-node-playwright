@@ -75,11 +75,11 @@ Funcionalidade: Agendamentos
   # Duas solicitações disparadas ao mesmo tempo para o mesmo profissional e horário.
   # Vale para esta API em memória, num único processo Node (ver APRENDENDO-API-E-TESTES.md).
   @CT-008
-  Cenário: Duas solicitações simultâneas para o mesmo horário
+  Cenário: Solicitações simultâneas para o mesmo horário
     Dado que existe um horário disponível para um profissional
-    Quando dois clientes solicitam ao mesmo tempo o mesmo horário e o mesmo profissional
+    Quando 20 clientes solicitam ao mesmo tempo o mesmo horário e o mesmo profissional
     Então apenas uma solicitação é aceita com status 201
-    E a outra solicitação recebe status 409 e o código "HORARIO_INDISPONIVEL"
+    E as outras 19 solicitações recebem status 409 e o código "HORARIO_INDISPONIVEL"
     E não existem duas reservas confirmadas para esse horário
 
   @CT-009
@@ -92,3 +92,17 @@ Funcionalidade: Agendamentos
       | {cliente:    | application/json | 400    | REQUISICAO_INVALIDA            |
       | texto solto  | text/plain       | 400    | DADOS_INVALIDOS                |
       | {}           |                  | 415    | TIPO_DE_CONTEUDO_NAO_SUPORTADO |
+
+  # Análise de valor limite: o nome aceita de 2 a 80 caracteres. Testa-se cada borda e o vizinho de fora.
+  @CT-011
+  Esquema do Cenário: Limites do tamanho do nome do cliente
+    Dado que existe um horário disponível para um profissional
+    Quando o cliente envia um agendamento com nome de <tamanho> caracteres
+    Então a API responde com status <status>
+
+    Exemplos:
+      | tamanho | status |
+      | 1       | 400    |
+      | 2       | 201    |
+      | 80      | 201    |
+      | 81      | 400    |

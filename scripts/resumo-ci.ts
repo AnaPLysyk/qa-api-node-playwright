@@ -50,7 +50,7 @@ const resumo = {
   execucao: url,
   resultado: e.unexpected === 0 && e.flaky === 0 ? 'passou' : 'falhou',
   totais: { passaram: e.expected, falharam: e.unexpected, instaveis: e.flaky, ignorados: e.skipped },
-  cenarios: [...porCt.entries()].sort().map(([ct, c]) => ({ ct, titulo: c.titulo, casos: c.casos, resultado: c.falhas === 0 ? 'passou' : 'falhou' })),
+  cenarios: [...porCt.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([ct, c]) => ({ ct, titulo: c.titulo, casos: c.casos, resultado: c.falhas === 0 ? 'passou' : 'falhou' })),
   // Requisições e respostas reais do CT-002 nesta execução (dados fictícios gerados pelo teste).
   exemplo: { ct: 'CT-002', chamadas: porCt.get('CT-002')?.evidencia ?? null },
 }

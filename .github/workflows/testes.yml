@@ -22,13 +22,16 @@ jobs:
           cache: npm
 
       - name: Instalar dependências
-        run: npm ci
+        run: npm ci --ignore-scripts
 
       - name: Verificar tipos (TypeScript)
         run: npm run typecheck
 
       - name: Conferir contrato OpenAPI
         run: npm run openapi:check
+
+      - name: Conferir matriz de rastreabilidade
+        run: npm run rastreabilidade
 
       # O Playwright sobe a API sozinho (webServer em playwright.config.ts), roda os cenários Gherkin
       # e derruba a API. Se qualquer cenário falhar, este passo falha e o workflow fica vermelho.
@@ -78,6 +81,22 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # Quality Gate do SonarCloud para ESTE commit, lido da API pública (sem token e sem ferramenta paga).
+  # Se o resultado não aparecer no prazo, falha: gate não verificado não é gate aprovado.
+  qualitygate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Quality Gate do SonarCloud
+        env:
+          COMMIT: ${{ github.event.pull_request.head.sha || github.sha }}
+          PULL_REQUEST: ${{ github.event.pull_request.number }}
+        run: node scripts/conferir-sonar.mjs
 
   # Publica o resumo na branch "evidencias" para o portfólio ler. Fica em um job separado de propósito:
   # só aqui existe permissão de escrita, e este job não instala dependências nem roda código do projeto.

@@ -38,7 +38,7 @@ export async function criarApp() {
   const repositorio = new RepositorioDeAgendamentos()
   const servico = new ServicoDeAgendamentos(repositorio)
 
-  app.get('/api/v1/saude', { schema: rotaSaude }, async () => ({ status: 'ok' }))
+  app.get('/api/v1/saude', { schema: rotaSaude }, () => ({ status: 'ok' }))
   registrarRotasDeAgendamentos(app, servico)
 
   await app.ready()
