@@ -4,7 +4,7 @@ Teste que nunca falhou não prova nada. Para saber se os cenários protegem as r
 
 | Defeito injetado | Cenários que falharam |
 |---|---|
-| permitir conflito de horário | `@CT-002`, `@CT-007`, `@CT-008` |
+| permitir conflito de horário | `@CT-002`, `@CT-007`, `@CT-008`, `@CT-010` |
 | permitir cancelamento duplicado | `@CT-003` |
 | não normalizar o fuso para UTC | `@CT-007` |
 | cancelar não libera o horário | `@CT-002`, `@CT-003`, `@CT-008` |

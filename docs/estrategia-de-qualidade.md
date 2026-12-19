@@ -98,7 +98,7 @@ Executada manualmente: um defeito plantado por vez, a suíte rodada, o defeito r
 
 | Defeito plantado | Detectado por |
 |---|---|
-| Permitir conflito de horário | CT-002, CT-007, CT-008 |
+| Permitir conflito de horário | CT-002, CT-007, CT-008, CT-010 |
 | Permitir cancelar duas vezes | CT-003 |
 | Não normalizar o fuso | CT-007 |
 | Cancelar sem liberar o horário | CT-002, CT-003, CT-008 |
