@@ -30,6 +30,9 @@ jobs:
       - name: Conferir contrato OpenAPI
         run: npm run openapi:check
 
+      - name: Conferir matriz de rastreabilidade
+        run: npm run rastreabilidade
+
       # O Playwright sobe a API sozinho (webServer em playwright.config.ts), roda os cenários Gherkin
       # e derruba a API. Se qualquer cenário falhar, este passo falha e o workflow fica vermelho.
       - name: Executar cenários (Playwright + Gherkin)

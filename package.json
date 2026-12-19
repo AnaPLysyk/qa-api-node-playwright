@@ -15,7 +15,8 @@
     "openapi:check": "tsx scripts/contrato-openapi.ts --check",
     "resumo:ci": "tsx scripts/resumo-ci.ts",
     "test": "bddgen && playwright test",
-    "test:relatorio": "playwright show-report"
+    "test:relatorio": "playwright show-report",
+    "rastreabilidade": "tsx scripts/conferir-rastreabilidade.ts"
   },
   "dependencies": {
     "@fastify/swagger": "^9.10.0",

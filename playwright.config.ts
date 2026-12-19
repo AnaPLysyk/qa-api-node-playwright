@@ -10,7 +10,11 @@ const pastaGerada = defineBddConfig({
 })
 
 export default defineConfig({
-  testDir: pastaGerada,
+  // Dois projetos: os cenários Gherkin (HTTP contra a API) e as guardas de unidade (sem HTTP).
+  projects: [
+    { name: 'cenarios', testDir: pastaGerada },
+    { name: 'unidade', testDir: 'tests/agendamentos/unit' },
+  ],
   // Cenários independentes: rodam em paralelo para provar que um não depende do outro.
   fullyParallel: true,
   workers: process.env.CI ? 2 : undefined,
