@@ -1,0 +1,173 @@
+{
+  "geradoEm": "2026-12-19T03:17:06.910Z",
+  "inicioDosTestes": "2026-12-19T03:17:03.010Z",
+  "duracaoMs": 3521,
+  "commit": "b224b046cadf118ce8a817e2065e690a7f1bfd07",
+  "ramo": "main",
+  "repositorio": "AnaPLysyk/qa-api-node-playwright",
+  "execucao": "https://github.com/AnaPLysyk/qa-api-node-playwright/actions/runs/50436612393",
+  "resultado": "passou",
+  "totais": {
+    "passaram": 37,
+    "falharam": 0,
+    "instaveis": 0,
+    "ignorados": 0
+  },
+  "cenarios": [
+    {
+      "ct": "CT-001",
+      "titulo": "Criar agendamento",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-002",
+      "titulo": "Impedir conflito de horário",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-003",
+      "titulo": "Cancelar agendamento",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-004",
+      "titulo": "Recusar dados inválidos",
+      "casos": 8,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-005",
+      "titulo": "Consultar agendamento que não existe",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-006",
+      "titulo": "Recusar horário no passado",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-007",
+      "titulo": "Impedir conflito mesmo com o horário escrito em outro fuso",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-008",
+      "titulo": "Solicitações simultâneas para o mesmo horário",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-009",
+      "titulo": "Recusar corpo que não é um JSON válido",
+      "casos": 3,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-010",
+      "titulo": "criar é síncrono: checagem e gravação não cedem o controle @CT-010",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-011",
+      "titulo": "Limites do tamanho do nome do cliente",
+      "casos": 4,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-100",
+      "titulo": "@CT-100 o contrato não tem operação nem status sem caso de teste",
+      "casos": 1,
+      "resultado": "passou"
+    },
+    {
+      "ct": "CT-101",
+      "titulo": "@CT-101 GET /api/v1/saude responde 200 conforme o contrato",
+      "casos": 13,
+      "resultado": "passou"
+    }
+  ],
+  "exemplo": {
+    "ct": "CT-002",
+    "chamadas": [
+      {
+        "chamada": "POST /api/v1/agendamentos",
+        "enviado": {
+          "cliente": "Maria Souza",
+          "profissional": "Profissional d8d70b80",
+          "inicio": "2027-01-18T13:00:00.000Z"
+        },
+        "status": 201,
+        "recebido": {
+          "id": "2b6f71c6-6322-4dcd-b41d-259cbb5a2dbd",
+          "cliente": "Maria Souza",
+          "profissional": "Profissional d8d70b80",
+          "inicio": "2027-01-18T13:00:00.000Z",
+          "status": "confirmado",
+          "criadoEm": "2026-12-19T03:17:04.886Z"
+        }
+      },
+      {
+        "chamada": "POST /api/v1/agendamentos",
+        "enviado": {
+          "cliente": "João Pereira",
+          "profissional": "Profissional d8d70b80",
+          "inicio": "2027-01-18T13:00:00.000Z"
+        },
+        "status": 409,
+        "recebido": {
+          "codigo": "HORARIO_INDISPONIVEL",
+          "mensagem": "O profissional já tem um agendamento confirmado nesse horário."
+        }
+      },
+      {
+        "chamada": "GET /api/v1/agendamentos/2b6f71c6-6322-4dcd-b41d-259cbb5a2dbd",
+        "status": 200,
+        "recebido": {
+          "id": "2b6f71c6-6322-4dcd-b41d-259cbb5a2dbd",
+          "cliente": "Maria Souza",
+          "profissional": "Profissional d8d70b80",
+          "inicio": "2027-01-18T13:00:00.000Z",
+          "status": "confirmado",
+          "criadoEm": "2026-12-19T03:17:04.886Z"
+        }
+      },
+      {
+        "chamada": "POST /api/v1/agendamentos/2b6f71c6-6322-4dcd-b41d-259cbb5a2dbd/cancelamento",
+        "status": 200,
+        "recebido": {
+          "id": "2b6f71c6-6322-4dcd-b41d-259cbb5a2dbd",
+          "cliente": "Maria Souza",
+          "profissional": "Profissional d8d70b80",
+          "inicio": "2027-01-18T13:00:00.000Z",
+          "status": "cancelado",
+          "criadoEm": "2026-12-19T03:17:04.886Z",
+          "canceladoEm": "2026-12-19T03:17:04.941Z"
+        }
+      },
+      {
+        "chamada": "POST /api/v1/agendamentos",
+        "enviado": {
+          "cliente": "Ana Lima",
+          "profissional": "Profissional d8d70b80",
+          "inicio": "2027-01-18T13:00:00.000Z"
+        },
+        "status": 201,
+        "recebido": {
+          "id": "4650b50e-d818-4276-b5b6-2c78f2c76845",
+          "cliente": "Ana Lima",
+          "profissional": "Profissional d8d70b80",
+          "inicio": "2027-01-18T13:00:00.000Z",
+          "status": "confirmado",
+          "criadoEm": "2026-12-19T03:17:04.947Z"
+        }
+      }
+    ]
+  }
+}
