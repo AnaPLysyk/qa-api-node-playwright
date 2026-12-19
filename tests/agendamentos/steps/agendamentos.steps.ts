@@ -136,7 +136,7 @@ Entao('apenas uma solicitação é aceita com status 201', async ({ contexto }) 
   contexto.primeiro = aceitas[0].corpo as AgendamentoRecebido
 })
 
-Entao('as outras {int} solicitações recebem status 409 e o código {string}', async ({ contexto }, quantidade: number, codigo: string) => {
+Entao('as outras {int} solicitações recebem status 409 e o código {string}', ({ contexto }, quantidade: number, codigo: string) => {
   const recusadas = contexto.simultaneas!.filter((r) => r.status !== 201)
   expect(recusadas, 'todas as demais devem ser recusadas').toHaveLength(quantidade)
   for (const recusada of recusadas) {

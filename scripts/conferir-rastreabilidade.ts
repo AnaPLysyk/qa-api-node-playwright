@@ -22,8 +22,8 @@ for (const linha of secao.split('\n').filter((l) => l.startsWith('| RN-'))) {
   for (const [ct] of linha.matchAll(/CT-\d{3}/g)) daMatriz.add(ct)
 }
 
-const semDocumentacao = [...dosTestes].filter((ct) => !daMatriz.has(ct)).sort()
-const semTeste = [...daMatriz].filter((ct) => !dosTestes.has(ct)).sort()
+const semDocumentacao = [...dosTestes].filter((ct) => !daMatriz.has(ct)).sort((a, b) => a.localeCompare(b))
+const semTeste = [...daMatriz].filter((ct) => !dosTestes.has(ct)).sort((a, b) => a.localeCompare(b))
 if (semDocumentacao.length || semTeste.length) {
   if (semDocumentacao.length) console.error(`CTs nos testes e fora da matriz: ${semDocumentacao.join(', ')}`)
   if (semTeste.length) console.error(`CTs na matriz sem teste: ${semTeste.join(', ')}`)
