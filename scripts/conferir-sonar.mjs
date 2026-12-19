@@ -31,10 +31,11 @@ async function analiseDoCommit() {
 }
 
 const limite = Date.now() + prazoMs
-let analise = null
-while (Date.now() < limite && !(analise = await analiseDoCommit().catch(() => null))) {
+let analise = await analiseDoCommit().catch(() => null)
+while (!analise && Date.now() < limite) {
   console.log('Aguardando a análise do SonarCloud para o commit', commit.slice(0, 7), '…')
   await pausa(20_000)
+  analise = await analiseDoCommit().catch(() => null)
 }
 if (!analise) {
   console.error(`::error::Sem resultado do SonarCloud para ${commit.slice(0, 7)} em ${prazoMs / 60_000} min. Gate não verificado.`)
@@ -43,7 +44,13 @@ if (!analise) {
 
 const consulta = pr ? `pullRequest=${pr}` : ''
 const { projectStatus } = await ler(`qualitygates/project_status?projectKey=${projeto}&${consulta}`)
-for (const c of projectStatus.conditions) console.log(`${c.status === 'OK' ? 'OK  ' : 'FALHA'} ${c.metricKey}: ${c.actualValue ?? '-'} (limite ${c.errorThreshold})`)
-console.log(`Quality Gate: ${projectStatus.status}`)
-console.log(`Detalhes: https://sonarcloud.io/summary/${pr ? `new_code?id=${projeto}&pullRequest=${pr}` : `overall?id=${projeto}`}`)
+// Valores vindos da rede entram no log sem quebras de linha (evita injeção de linhas falsas no log).
+const limpo = (valor) => String(valor ?? '-').replaceAll(/[\r\n]/g, ' ')
+for (const c of projectStatus.conditions) {
+  const marca = c.status === 'OK' ? 'OK  ' : 'FALHA'
+  console.log(marca, limpo(c.metricKey) + ':', limpo(c.actualValue), '(limite', limpo(c.errorThreshold) + ')')
+}
+console.log('Quality Gate:', limpo(projectStatus.status))
+const painel = pr ? 'new_code?id=' + projeto + '&pullRequest=' + pr : 'overall?id=' + projeto
+console.log('Detalhes: https://sonarcloud.io/summary/' + painel)
 process.exit(projectStatus.status === 'OK' ? 0 : 1)
