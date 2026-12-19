@@ -50,7 +50,7 @@ export const rotaCriarAgendamento = {
   response: {
     201: { description: 'Agendamento criado.', ...esquemaDeAgendamento },
     400: { description: 'Dados inválidos (campo ausente, vazio ou data mal formatada) ou corpo que não é JSON.', ...esquemaDeErro('DADOS_INVALIDOS', 'Os dados enviados não são válidos.') },
-    415: { description: 'Content-Type diferente de application/json.', ...esquemaDeErro('TIPO_DE_CONTEUDO_NAO_SUPORTADO', 'A requisição não pôde ser processada.') },
+    415: { description: 'Corpo enviado sem Content-Type. Com um Content-Type não JSON que o servidor aceita ler (por exemplo text/plain), a resposta é 400 DADOS_INVALIDOS.', ...esquemaDeErro('TIPO_DE_CONTEUDO_NAO_SUPORTADO', 'A requisição não pôde ser processada.') },
     409: { description: 'Horário já ocupado para esse profissional.', ...esquemaDeErro('HORARIO_INDISPONIVEL', 'O profissional já tem um agendamento confirmado nesse horário.') },
     422: { description: 'Horário no passado.', ...esquemaDeErro('HORARIO_NO_PASSADO', 'O horário precisa estar no futuro.') },
   },

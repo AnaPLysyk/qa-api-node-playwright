@@ -14,6 +14,7 @@ export default defineConfig({
   projects: [
     { name: 'cenarios', testDir: pastaGerada },
     { name: 'unidade', testDir: 'tests/agendamentos/unit' },
+    { name: 'contrato', testDir: 'tests/agendamentos/contrato' },
   ],
   // Cenários independentes: rodam em paralelo para provar que um não depende do outro.
   fullyParallel: true,

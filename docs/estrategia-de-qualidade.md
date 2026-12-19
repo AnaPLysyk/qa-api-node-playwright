@@ -39,7 +39,7 @@ Cada técnica abaixo tem uma aplicação real e um motivo. As técnicas de caixa
 | **Tabela de decisão** | [Seção 4](#4-tabela-de-decisão-da-criação) | A criação depende de várias condições ao mesmo tempo; a tabela mostra se alguma combinação ficou sem teste |
 | **Transição de estado** | [Seção 5](#5-transição-de-estado-do-agendamento) | O agendamento tem ciclo de vida (`confirmado` → `cancelado`); CT-003 percorre a transição e a transição proibida |
 | **Positivo e negativo** | CT-001, CT-003 (caminho feliz) × CT-002, CT-004, CT-005, CT-006, CT-009 (recusas) | Provar que aceita o certo **e** recusa o errado |
-| **Contrato** | Todos os cenários conferem status, código de erro e formato do corpo; `npm run openapi:check` compara `docs/openapi.json` com a API real | Quem consome a API depende do contrato, não da implementação |
+| **Contrato** | Todos os cenários conferem status, código de erro e formato do corpo; `npm run openapi:check` compara `docs/openapi.json` com as rotas; CT-100 e CT-101 chamam a API e validam cada resposta contra o schema do contrato | Quem consome a API depende do contrato, não da implementação |
 | **Concorrência** | CT-008 (20 requisições simultâneas) e CT-010 (guarda estrutural) | R5. Ver limitações na [seção 6](#6-concorrência-o-que-os-testes-provam-e-o-que-não-provam) |
 | **Regressão** | A suíte inteira roda a cada push e pull request no GitHub Actions | Mudanças futuras não podem reabrir defeitos já corrigidos |
 | **Exploratória** | Foi o que revelou os defeitos já corrigidos (500 com JSON malformado, `+03` sem minutos, nome só com espaços). Cada achado virou cenário automatizado | A exploração encontra o que ninguém previu; a automação impede que volte |
@@ -124,6 +124,8 @@ Regra de negócio → Risco → Técnica → Caso de teste → Evidência. O com
 | RN-02 | R5 | Concorrência | CT-008 | 20 requisições simultâneas; ver seção 6 |
 | RN-02 | R5 | Concorrência (estrutural) | CT-010 | Guarda determinística; detectou a mutação `setImmediate` |
 | RN-09 | R3, R6 | Negativo, contrato | CT-009 | 3 exemplos (JSON malformado, tipo incorreto, sem tipo) |
+| RN-01 a RN-09 | R6 | Contrato (conformidade) | CT-100 | `contrato.spec.ts`: falha se o contrato ganhar operação ou status sem caso de teste |
+| RN-01 a RN-09 | R6 | Contrato (conformidade) | CT-101 | `contrato.spec.ts`: 13 casos, um por operação e status documentado; corpo validado contra o schema do `openapi.json` |
 
 ## Limitações
 
