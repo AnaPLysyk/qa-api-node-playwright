@@ -2,7 +2,7 @@
 
 API REST **fictícia** de agendamentos (Node.js, TypeScript, Fastify) testada com **Playwright + Gherkin** (`playwright-bdd`). Projeto de demonstração, com dados inventados e persistência em memória, feito para mostrar duas coisas: como construo uma API em camadas e como a testo de ponta a ponta.
 
-Portfólio interativo: <https://anaplysyk.github.io/AnaPLysyk/> · Guia para aprender o projeto: [APRENDENDO-API-E-TESTES.md](APRENDENDO-API-E-TESTES.md)
+Portfólio interativo: <https://anaplysyk.github.io/AnaPLysyk/> · Guia para aprender o projeto: [APRENDENDO-API-E-TESTES.md](APRENDENDO-API-E-TESTES.md) · Arquitetura com diagramas: [docs/arquitetura.md](docs/arquitetura.md) · Central de aprendizado (29 capítulos) no portfólio: <https://anaplysyk.github.io/AnaPLysyk/aprendizado.html>
 
 ## Que problema resolve
 
@@ -48,6 +48,7 @@ npm test                   # gera os specs a partir das features, sobe a API e r
 npm run test:relatorio     # abre o relatório HTML
 npm run typecheck          # TypeScript sem gerar arquivos
 npm run openapi:check      # falha se docs/openapi.json não bate com a API
+npm run rastreabilidade    # confere a matriz de rastreabilidade contra os testes
 ```
 
 ## Como as pastas se relacionam
@@ -96,6 +97,7 @@ Não há pasta `pom/`: Page Object serve só para testes de interface, e esta AP
 | `@CT-009` | corpo que não é JSON válido (`400`) ou sem `Content-Type` (`415`), em vez de `500` |
 | `@CT-010` | guarda determinística da atomicidade: `criar` é síncrono e a segunda chamada já enxerga a primeira (teste de unidade, sem HTTP) |
 | `@CT-011` | valor limite do nome do cliente: 1 e 81 caracteres recusados (`400`), 2 e 80 aceitos (`201`) |
+| `@CT-100` / `@CT-101` | contrato: toda operação e status documentados no OpenAPI são exercitados, e as respostas reais são validadas contra os schemas (Ajv) |
 
 Estratégia, riscos, técnicas, limitação da concorrência e matriz de rastreabilidade: [docs/estrategia-de-qualidade.md](docs/estrategia-de-qualidade.md) (`npm run rastreabilidade` confere a matriz contra o código).
 
@@ -107,4 +109,4 @@ Estratégia, riscos, técnicas, limitação da concorrência e matriz de rastrea
 
 ## GitHub Actions
 
-O workflow [testes.yml](.github/workflows/testes.yml) roda a cada push na `main`, em pull request e manualmente: instala as dependências, verifica os tipos, confere o contrato e a matriz de rastreabilidade, executa os cenários, guarda o relatório como artefato e, em push na `main`, publica o resumo da execução (commit, data, resultado) na branch `evidencias`, que o [portfólio](https://anaplysyk.github.io/AnaPLysyk/) lê. O status vem da execução real; qualquer falha deixa o workflow vermelho.
+O workflow [testes.yml](.github/workflows/testes.yml) roda a cada push na `main`, em pull request e manualmente: instala as dependências (sem rodar scripts de instalação), verifica os tipos, confere o contrato e a matriz de rastreabilidade, executa os cenários (inclusive a conformidade com o contrato), consulta o Quality Gate do SonarCloud, guarda o relatório como artefato e, em push na `main`, publica o resumo da execução (commit, data, resultado) na branch `evidencias`, que o [portfólio](https://anaplysyk.github.io/AnaPLysyk/) lê. O status vem da execução real; qualquer falha deixa o workflow vermelho.
