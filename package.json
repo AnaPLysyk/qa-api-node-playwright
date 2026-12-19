@@ -16,7 +16,8 @@
     "resumo:ci": "tsx scripts/resumo-ci.ts",
     "test": "bddgen && playwright test",
     "test:relatorio": "playwright show-report",
-    "rastreabilidade": "tsx scripts/conferir-rastreabilidade.ts"
+    "rastreabilidade": "tsx scripts/conferir-rastreabilidade.ts",
+    "sonar:conferir": "node scripts/conferir-sonar.mjs"
   },
   "dependencies": {
     "@fastify/swagger": "^9.10.0",

@@ -15,8 +15,8 @@ export function esperarFormatoDeAgendamento(corpo: Record<string, unknown> | und
   // Datas sempre em UTC, com milissegundos: é o que permite comparar horários como texto.
   expect(agendamento.inicio).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
   expect(agendamento.criadoEm).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
-  const permitidos = ['id', 'cliente', 'profissional', 'inicio', 'status', 'criadoEm', 'canceladoEm']
-  expect(Object.keys(agendamento).filter((campo) => !permitidos.includes(campo)), 'campos fora do contrato').toEqual([])
+  const permitidos = new Set(['id', 'cliente', 'profissional', 'inicio', 'status', 'criadoEm', 'canceladoEm'])
+  expect(Object.keys(agendamento).filter((campo) => !permitidos.has(campo)), 'campos fora do contrato').toEqual([])
 }
 
 // Erros da API têm sempre o mesmo formato: { codigo, mensagem }. O código é o que se confere.

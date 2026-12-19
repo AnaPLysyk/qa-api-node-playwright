@@ -13,7 +13,7 @@ await app.close()
 if (process.argv.includes('--check')) {
   let versionado = ''
   try { versionado = readFileSync(caminho, 'utf8') } catch { /* arquivo ausente conta como diferente */ }
-  if (versionado.replace(/\r\n/g, '\n') !== atual) {
+  if (versionado.replaceAll('\r\n', '\n') !== atual) {
     console.error('docs/openapi.json está diferente da API. Rode: npm run openapi:gerar')
     process.exit(1)
   }

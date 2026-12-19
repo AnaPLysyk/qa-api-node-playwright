@@ -6,7 +6,7 @@ import { esperarErro, esperarFormatoDeAgendamento } from '../../utils/validacoes
 
 // ---------- Dado ----------
 
-Dado('que existe um horário disponível para um profissional', async () => {
+Dado('que existe um horário disponível para um profissional', () => {
   // Nada a criar: o pedido único da fixture já é um horário que ninguém reservou.
 })
 
@@ -60,7 +60,7 @@ Quando('o cliente solicita um agendamento para um horário que já passou', asyn
 
 // ---------- Então ----------
 
-Entao('a API responde com status {int}', async ({ contexto }, status: number) => {
+Entao('a API responde com status {int}', ({ contexto }, status: number) => {
   expect(contexto.resposta!.status()).toBe(status)
 })
 
@@ -68,11 +68,11 @@ Entao('a API responde com status {int} e o código {string}', async ({ contexto 
   await esperarErro(contexto.resposta!, status, codigo)
 })
 
-Entao('o agendamento recebe um identificador', async ({ contexto }) => {
+Entao('o agendamento recebe um identificador', ({ contexto }) => {
   esperarFormatoDeAgendamento(contexto.corpo)
 })
 
-Entao('os dados retornados correspondem à solicitação', async ({ contexto }) => {
+Entao('os dados retornados correspondem à solicitação', ({ contexto }) => {
   expect(contexto.corpo).toMatchObject({ ...contexto.pedido, status: 'confirmado' })
 })
 
@@ -95,7 +95,7 @@ Entao('a segunda reserva não foi criada', async ({ agendamentos, contexto }) =>
   await esperarHorarioLivreAposCancelar(agendamentos, contexto)
 })
 
-Entao('o status do agendamento é {string}', async ({ contexto }, status: string) => {
+Entao('o status do agendamento é {string}', ({ contexto }, status: string) => {
   expect(contexto.corpo!.status).toBe(status)
   expect(contexto.corpo!.canceladoEm, 'cancelado precisa informar quando').toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
   expect(contexto.corpo!.id).toBe(contexto.primeiro!.id)
@@ -129,7 +129,7 @@ Quando('{int} clientes solicitam ao mesmo tempo o mesmo horário e o mesmo profi
   )
 })
 
-Entao('apenas uma solicitação é aceita com status 201', async ({ contexto }) => {
+Entao('apenas uma solicitação é aceita com status 201', ({ contexto }) => {
   const aceitas = contexto.simultaneas!.filter((r) => r.status === 201)
   expect(aceitas, 'exatamente uma solicitação deve ser aceita').toHaveLength(1)
   esperarFormatoDeAgendamento(aceitas[0].corpo)

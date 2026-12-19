@@ -4,7 +4,7 @@ import { esquemaDeErro } from '../../compartilhado/erros/erros.js'
 // e o plugin do Swagger os usa para DOCUMENTAR a rota. Uma definição só, sem divergência.
 
 // Nome com pelo menos 2 caracteres visíveis; "   " passava no minLength e era gravado vazio.
-const nome = { type: 'string', minLength: 2, maxLength: 80, pattern: '^\\s*\\S.*\\S\\s*$' } as const
+const nome = { type: 'string', minLength: 2, maxLength: 80, pattern: String.raw`^\s*\S.*\S\s*$` } as const
 
 const exemploDeAgendamento = {
   id: '3f1c2a9e-6b1d-4a8e-9f0a-2d7c5b8e1a44',
