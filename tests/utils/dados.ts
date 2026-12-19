@@ -20,7 +20,15 @@ export function horarioFuturo(diasAFrente = 30): string {
   return data.toISOString()
 }
 
-export type ProblemaDoPedido = 'cliente ausente' | 'profissional ausente' | 'data mal formatada' | 'campo desconhecido'
+export type ProblemaDoPedido =
+  | 'cliente ausente'
+  | 'profissional ausente'
+  | 'data mal formatada'
+  | 'campo desconhecido'
+  | 'cliente só com espaços'
+  | 'profissional só com espaços'
+  | 'fuso sem minutos'
+  | 'segundo bissexto'
 
 // Parte de um pedido válido e estraga exatamente uma coisa, para o teste provar qual validação funcionou.
 export function criarPedidoInvalido(valido: PedidoDeAgendamento, problema: ProblemaDoPedido): unknown {
@@ -29,6 +37,11 @@ export function criarPedidoInvalido(valido: PedidoDeAgendamento, problema: Probl
     case 'profissional ausente': return { cliente: valido.cliente, inicio: valido.inicio }
     case 'data mal formatada': return { ...valido, inicio: 'amanhã às 10' }
     case 'campo desconhecido': return { ...valido, desconto: 50 }
+    case 'cliente só com espaços': return { ...valido, cliente: '     ' }
+    case 'profissional só com espaços': return { ...valido, profissional: '     ' }
+    // Formatos que o validador aceita mas o JavaScript não entende: já derrubaram a API com 500.
+    case 'fuso sem minutos': return { ...valido, inicio: '2031-01-01T10:00:00+03' }
+    case 'segundo bissexto': return { ...valido, inicio: '2031-12-31T23:59:60Z' }
   }
 }
 

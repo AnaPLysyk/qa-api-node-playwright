@@ -34,6 +34,7 @@ Funcionalidade: Agendamentos
     Então a API responde com status 200
     E o status do agendamento é "cancelado"
     E a consulta posterior confirma o cancelamento
+    E o horário do profissional volta a ficar disponível
     Quando o cliente solicita o cancelamento novamente
     Então a API responde com status 409 e o código "AGENDAMENTO_JA_CANCELADO"
 
@@ -50,6 +51,10 @@ Funcionalidade: Agendamentos
       | profissional ausente |
       | data mal formatada   |
       | campo desconhecido   |
+      | cliente só com espaços      |
+      | profissional só com espaços |
+      | fuso sem minutos     |
+      | segundo bissexto     |
 
   @CT-005
   Cenário: Consultar agendamento que não existe
@@ -66,3 +71,24 @@ Funcionalidade: Agendamentos
     Dado que existe um agendamento confirmado para um profissional
     Quando outro cliente tenta reservar o mesmo instante escrito no fuso -03:00
     Então a API responde com status 409 e o código "HORARIO_INDISPONIVEL"
+
+  # Duas solicitações disparadas ao mesmo tempo para o mesmo profissional e horário.
+  # Vale para esta API em memória, num único processo Node (ver APRENDENDO-API-E-TESTES.md).
+  @CT-008
+  Cenário: Duas solicitações simultâneas para o mesmo horário
+    Dado que existe um horário disponível para um profissional
+    Quando dois clientes solicitam ao mesmo tempo o mesmo horário e o mesmo profissional
+    Então apenas uma solicitação é aceita com status 201
+    E a outra solicitação recebe status 409 e o código "HORARIO_INDISPONIVEL"
+    E não existem duas reservas confirmadas para esse horário
+
+  @CT-009
+  Esquema do Cenário: Recusar corpo que não é um JSON válido
+    Quando o cliente envia o corpo "<corpo>" com o tipo de conteúdo "<tipo>"
+    Então a API responde com status <status> e o código "<codigo>"
+
+    Exemplos:
+      | corpo        | tipo             | status | codigo                         |
+      | {cliente:    | application/json | 400    | REQUISICAO_INVALIDA            |
+      | texto solto  | text/plain       | 400    | DADOS_INVALIDOS                |
+      | {}           |                  | 415    | TIPO_DE_CONTEUDO_NAO_SUPORTADO |

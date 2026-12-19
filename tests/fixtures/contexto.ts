@@ -1,15 +1,16 @@
 import type { APIResponse } from '@playwright/test'
 import { createBdd, test as base } from 'playwright-bdd'
-import { ClienteDeAgendamentos, type PedidoDeAgendamento } from '../agendamentos/api/agendamentos.client.js'
+import { ClienteDeAgendamentos, type AgendamentoRecebido, type PedidoDeAgendamento } from '../agendamentos/api/agendamentos.client.js'
 import { criarPedidoUnico } from '../utils/dados.js'
 
 // "Memória" de um cenário: o que um passo guarda para o passo seguinte conferir.
 // Cada cenário ganha a sua, vazia, então nada vaza de um cenário para outro.
 export type Contexto = {
   pedido: PedidoDeAgendamento
-  primeiro?: Record<string, any>   // agendamento criado na preparação ("Dado que existe...")
+  primeiro?: AgendamentoRecebido   // agendamento criado na preparação ("Dado que existe...")
   resposta?: APIResponse           // última resposta recebida
-  corpo?: any                      // corpo JSON dessa resposta
+  corpo?: Record<string, unknown>  // corpo JSON dessa resposta
+  simultaneas?: Array<{ status: number; corpo: Record<string, unknown> }>  // respostas do cenário de concorrência
 }
 
 type Fixtures = { agendamentos: ClienteDeAgendamentos; contexto: Contexto }

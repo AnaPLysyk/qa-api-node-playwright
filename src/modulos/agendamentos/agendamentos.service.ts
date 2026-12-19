@@ -8,7 +8,13 @@ export class ServicoDeAgendamentos {
 
   criar(entrada: NovoAgendamento): Agendamento {
     // Normaliza o horário para UTC: "10:00-03:00" e "13:00Z" são o mesmo instante e devem conflitar.
-    const inicio = new Date(entrada.inicio).toISOString()
+    // O validador do Fastify aceita formatos que o Date não entende (ex.: "+03" sem minutos, "23:59:60Z").
+    // Sem esta checagem o toISOString() lançava RangeError e a API respondia 500 por culpa do cliente.
+    const instante = new Date(entrada.inicio)
+    if (Number.isNaN(instante.getTime())) {
+      throw new ErroDeNegocio(400, 'DADOS_INVALIDOS', 'O campo inicio não é uma data e hora válida.')
+    }
+    const inicio = instante.toISOString()
     const profissional = entrada.profissional.trim()
 
     if (new Date(inicio).getTime() <= Date.now()) {

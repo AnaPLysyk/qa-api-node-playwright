@@ -1,5 +1,6 @@
 import { expect } from '@playwright/test'
-import { Dado, Entao, Quando } from '../../fixtures/contexto.js'
+import type { AgendamentoRecebido, ClienteDeAgendamentos } from '../api/agendamentos.client.js'
+import { Dado, Entao, Quando, type Contexto } from '../../fixtures/contexto.js'
 import { criarPedidoInvalido, escreverNoFusoBrasil, type ProblemaDoPedido } from '../../utils/dados.js'
 import { esperarErro, esperarFormatoDeAgendamento } from '../../utils/validacoes.js'
 
@@ -72,7 +73,7 @@ Entao('os dados retornados correspondem à solicitação', async ({ contexto }) 
 })
 
 Entao('o agendamento pode ser consultado depois', async ({ agendamentos, contexto }) => {
-  const consulta = await agendamentos.consultar(contexto.corpo.id)
+  const consulta = await agendamentos.consultar(contexto.corpo!.id as string)
   expect(consulta.status()).toBe(200)
   expect(await consulta.json()).toEqual(contexto.corpo)
 })
@@ -83,21 +84,80 @@ Entao('o primeiro agendamento permanece íntegro', async ({ agendamentos, contex
   expect(await consulta.json()).toEqual(contexto.primeiro)
 })
 
-// A API não tem listagem. A prova de que nada foi criado é indireta: se a segunda reserva
-// existisse, o horário continuaria ocupado depois de cancelar a primeira.
+// A API não tem listagem (e não criamos uma só para os testes). Por isso a prova é por
+// comportamento observável: se a segunda reserva tivesse sido criada, o horário continuaria
+// ocupado depois de cancelar a primeira. Horário livre = havia exatamente uma reserva ativa.
 Entao('a segunda reserva não foi criada', async ({ agendamentos, contexto }) => {
-  const cancelamento = await agendamentos.cancelar(contexto.primeiro!.id)
-  expect(cancelamento.status()).toBe(200)
-  const novaTentativa = await agendamentos.criar({ ...contexto.pedido, cliente: 'Ana Lima' })
-  expect(novaTentativa.status(), 'horário deveria estar livre: só havia um agendamento ativo').toBe(201)
+  await esperarHorarioLivreAposCancelar(agendamentos, contexto)
 })
 
 Entao('o status do agendamento é {string}', async ({ contexto }, status: string) => {
-  expect(contexto.corpo.status).toBe(status)
-  expect(typeof contexto.corpo.canceladoEm).toBe('string')
+  expect(contexto.corpo!.status).toBe(status)
+  expect(contexto.corpo!.canceladoEm, 'cancelado precisa informar quando').toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/)
+  expect(contexto.corpo!.id).toBe(contexto.primeiro!.id)
 })
 
 Entao('a consulta posterior confirma o cancelamento', async ({ agendamentos, contexto }) => {
   const consulta = await agendamentos.consultar(contexto.primeiro!.id)
-  expect((await consulta.json()).status).toBe('cancelado')
+  expect(consulta.status()).toBe(200)
+  const persistido = (await consulta.json()) as Record<string, unknown>
+  expect(persistido).toEqual(contexto.corpo)
+  expect(persistido.status).toBe('cancelado')
 })
+
+// Cancelar libera o horário: o mesmo profissional e o mesmo instante podem ser reservados de novo.
+Entao('o horário do profissional volta a ficar disponível', async ({ agendamentos, contexto }) => {
+  const nova = await agendamentos.criar({ ...contexto.pedido, cliente: 'Ana Lima' })
+  expect(nova.status(), 'o horário deveria estar livre depois do cancelamento').toBe(201)
+  expect(((await nova.json()) as AgendamentoRecebido).id).not.toBe(contexto.primeiro!.id)
+})
+
+// ---------- Concorrência ----------
+
+// Promise.all dispara as duas requisições juntas; as duas estão "em voo" ao mesmo tempo no servidor.
+Quando('dois clientes solicitam ao mesmo tempo o mesmo horário e o mesmo profissional', async ({ agendamentos, contexto }) => {
+  const respostas = await Promise.all([
+    agendamentos.criar({ ...contexto.pedido, cliente: 'Cliente A' }),
+    agendamentos.criar({ ...contexto.pedido, cliente: 'Cliente B' }),
+  ])
+  contexto.simultaneas = await Promise.all(
+    respostas.map(async (r) => ({ status: r.status(), corpo: (await r.json()) as Record<string, unknown> })),
+  )
+})
+
+Entao('apenas uma solicitação é aceita com status 201', async ({ contexto }) => {
+  const aceitas = contexto.simultaneas!.filter((r) => r.status === 201)
+  expect(aceitas, 'exatamente uma das duas deve ser aceita').toHaveLength(1)
+  esperarFormatoDeAgendamento(aceitas[0].corpo)
+  contexto.primeiro = aceitas[0].corpo as AgendamentoRecebido
+})
+
+Entao('a outra solicitação recebe status 409 e o código {string}', async ({ contexto }, codigo: string) => {
+  const recusadas = contexto.simultaneas!.filter((r) => r.status !== 201)
+  expect(recusadas, 'exatamente uma das duas deve ser recusada').toHaveLength(1)
+  expect(recusadas[0].status).toBe(409)
+  expect(recusadas[0].corpo.codigo).toBe(codigo)
+  expect(recusadas[0].corpo.id, 'a recusada não pode devolver agendamento').toBeUndefined()
+})
+
+// Mesma prova indireta do CT-002: se duas reservas tivessem ficado confirmadas, cancelar a aceita
+// não liberaria o horário.
+Entao('não existem duas reservas confirmadas para esse horário', async ({ agendamentos, contexto }) => {
+  await esperarHorarioLivreAposCancelar(agendamentos, contexto)
+})
+
+// ---------- Corpo cru ----------
+
+Quando('o cliente envia o corpo {string} com o tipo de conteúdo {string}', async ({ agendamentos, contexto }, corpo: string, tipo: string) => {
+  contexto.resposta = await agendamentos.criarComCorpoBruto(corpo, tipo || undefined)
+})
+
+// ---------- Apoio ----------
+
+// Cancela a reserva aceita e prova que o horário ficou livre: se houvesse outra confirmada, o POST daria 409.
+async function esperarHorarioLivreAposCancelar(agendamentos: ClienteDeAgendamentos, contexto: Contexto) {
+  const cancelamento = await agendamentos.cancelar(contexto.primeiro!.id)
+  expect(cancelamento.status()).toBe(200)
+  const novaTentativa = await agendamentos.criar({ ...contexto.pedido, cliente: 'Ana Lima' })
+  expect(novaTentativa.status(), 'horário deveria estar livre: só havia um agendamento ativo').toBe(201)
+}
