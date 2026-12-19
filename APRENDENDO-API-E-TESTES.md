@@ -128,13 +128,7 @@ criar(corpo: unknown) {
 
 A URL base (`http://127.0.0.1:3100`) vem de `playwright.config.ts`, que também **sobe a API sozinha** antes dos testes (`webServer`) e a derruba no fim. O teste chama a API **de verdade**, sem mock: se o service tiver um bug, o teste enxerga.
 
-Provar que o teste funciona também faz parte do trabalho. Eu quebrei a API de três jeitos e conferi que os cenários certos falharam:
-
-| Defeito injetado | Cenário que falhou |
-| --- | --- |
-| removi a checagem de conflito | `@CT-002` |
-| cancelar duas vezes passou a funcionar | `@CT-003` |
-| parei de converter o fuso para UTC | `@CT-007` |
+Provar que o teste funciona também faz parte do trabalho (veja a seção 13): quebrei a API de propósito, um defeito por vez, e conferi quais cenários falharam.
 
 ## 9. Como uma Feature se conecta aos Steps
 
@@ -185,7 +179,8 @@ A fixture também anexa ao relatório, depois de cada cenário, o arquivo `evide
 2. `npm run typecheck` verifica os tipos.
 3. `npm run openapi:check` confere se `docs/openapi.json` bate com a API.
 4. `npm test` roda `bddgen && playwright test`; o Playwright sobe a API, roda os cenários e a derruba.
-5. Os passos de resumo e de artefato têm `if: always()`: rodam **mesmo se os testes falharem**, que é quando o relatório mais importa.
+5. `npm run resumo:ci` transforma o relatório real em `resumo-ci.json` (commit, data, resultado, cenários). Um segundo job, com permissão de escrita só ali, publica esse arquivo na branch `evidencias`, que o portfólio lê.
+6. Os passos de resumo e de artefato têm `if: always()`: rodam **mesmo se os testes falharem**, que é quando o relatório mais importa.
 
 Se qualquer passo termina com código diferente de zero, o workflow fica vermelho. Não há como "aprovar" sem os testes terem passado.
 
@@ -201,6 +196,79 @@ Roteiro, nesta ordem:
 6. **Nunca** esconda o problema com `retry` ou tempo maior; isso só adia a descoberta.
 
 ---
+
+## 13. O que foi corrigido na revisão final (e como provar)
+
+Cada item segue o mesmo roteiro: problema, por quê, como funciona agora, qual teste prova, como reproduzir.
+
+### 13.1 JSON malformado e datas estranhas devolviam 500
+
+- **Problema.** `curl -X POST .../agendamentos -d '{bad'` respondia `500 ERRO_INTERNO`. O mesmo acontecia com `"inicio": "2031-01-01T10:00:00+03"` e `"23:59:60Z"`: o validador do Fastify aceita esses textos, mas o `Date` do JavaScript não os entende, e `toISOString()` lançava `RangeError`.
+- **Por quê.** `5xx` quer dizer "a culpa é do servidor". Aqui a culpa é de quem enviou, então o certo é `4xx`. Um `500` falso também polui o monitoramento.
+- **Como funciona.** O tratador de erros agora devolve o `4xx` que o próprio Fastify já calculou (`400` JSON inválido, `415` tipo de conteúdo), e o service recusa data que o `Date` não entende:
+
+```ts
+const instante = new Date(entrada.inicio)
+if (Number.isNaN(instante.getTime())) {
+  throw new ErroDeNegocio(400, 'DADOS_INVALIDOS', 'O campo inicio não é uma data e hora válida.')
+}
+```
+
+- **Teste.** `@CT-009` (corpo cru) e as linhas "fuso sem minutos" e "segundo bissexto" do `@CT-004`.
+- **Reproduzir.** `npm test`. Para ver o defeito antigo, troque o `if` acima por `if (false)` e rode: o `@CT-004` falha.
+
+### 13.2 Nome só com espaços era gravado vazio
+
+- **Problema.** `{"cliente":"   ","profissional":"  "}` passava no `minLength: 2` e o service gravava `""` depois do `trim()`.
+- **Por quê.** O contrato dizia "pelo menos 2 caracteres", mas aceitava zero caracteres úteis.
+- **Como funciona.** O schema exige 2 caracteres visíveis: `pattern: '^\\s*\\S.*\\S\\s*$'`.
+- **Teste.** `@CT-004`, exemplos "cliente só com espaços" e "profissional só com espaços".
+
+### 13.3 OpenAPI descrevia respostas erradas
+
+- **Problema.** Todos os erros herdavam o exemplo de conflito: o `404` mostrava `HORARIO_INDISPONIVEL`.
+- **Como funciona.** `esquemaDeErro(codigo, mensagem)` gera um exemplo por resposta. `npm run openapi:check` falha se `docs/openapi.json` ficar diferente do código.
+- **Reproduzir.** `npm run openapi:gerar` e abra `docs/openapi.json`.
+
+### 13.4 CT-003 agora prova que o horário foi liberado
+
+O cancelamento já provava status e persistência. Faltava a parte da regra "cancelar libera o horário": o passo `o horário do profissional volta a ficar disponível` cria outra reserva no mesmo horário e espera `201`.
+
+### 13.5 CT-002: o que dá (e o que não dá) para provar
+
+A API não tem listagem, e não criei um endpoint só para os testes. Então "a segunda reserva não foi criada" é provado por **comportamento**: se a segunda existisse, cancelar a primeira não liberaria o horário. Receber `201` na nova tentativa prova que havia exatamente uma reserva ativa. É uma prova indireta, mas válida; o limite dela é não enxergar reservas com outro profissional ou outro horário, o que não é o objeto do teste.
+
+### 13.6 Concorrência (`@CT-008`)
+
+```ts
+const respostas = await Promise.all([
+  agendamentos.criar({ ...contexto.pedido, cliente: 'Cliente A' }),
+  agendamentos.criar({ ...contexto.pedido, cliente: 'Cliente B' }),
+])
+```
+
+Resultado esperado: um `201`, um `409 HORARIO_INDISPONIVEL`, e nenhuma segunda reserva confirmada.
+
+**O que isto garante.** Na implementação atual (memória, um único processo Node), verificar o horário e salvar acontecem sem nenhuma pausa entre os dois (`criar` é síncrono). O Node só atende outra requisição quando a atual termina, então duas requisições nunca se intercalam no meio.
+
+**O que isto NÃO garante.** Não prova segurança com várias instâncias da API nem com um banco real. Com PostgreSQL, "consultar e depois inserir" passa a ter uma pausa no meio (a ida ao banco) e duas instâncias podem passar pela checagem juntas. A proteção teria de estar no banco: um índice único parcial, por exemplo `CREATE UNIQUE INDEX ... ON agendamentos (profissional, inicio) WHERE status = 'confirmado'`, e o código tratar a violação (`23505`) como `409`. Isso não está implementado aqui e não foi testado.
+
+### 13.7 Mutação: os testes realmente detectam defeitos?
+
+Quebrei o código de propósito, uma mutação por vez, rodei a suíte e restaurei o original (nada disso foi publicado):
+
+| Defeito injetado | Cenários que falharam |
+| --- | --- |
+| permitir conflito de horário | `@CT-002`, `@CT-007`, `@CT-008` |
+| permitir cancelamento duplicado | `@CT-003` |
+| não normalizar o fuso para UTC | `@CT-007` |
+| cancelar não libera o horário | `@CT-002`, `@CT-003`, `@CT-008` |
+| aceitar nome só com espaços | `@CT-004` (2 exemplos) |
+| verificar e salvar separados por uma pausa de 1 ms ou mais (corrida) | `@CT-008` (9 de 9 execuções) |
+
+Um limite honesto: com uma pausa mínima (`setImmediate`, sem tempo real) o `@CT-008` **não** detectou a corrida, porque a primeira requisição terminava antes da segunda chegar ao servidor. O teste detecta janelas de corrida a partir de cerca de 1 ms, que é o caso de uma consulta a banco. Ele não é uma prova de ausência de corridas.
+
+Como repetir uma mutação: edite o service (por exemplo, troque a condição do conflito por `if (false as boolean)`), rode `npm test`, veja quais cenários falham e volte com `git checkout -- src`.
 
 ## Exercícios
 

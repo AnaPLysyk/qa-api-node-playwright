@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "openapi:gerar": "tsx scripts/contrato-openapi.ts",
     "openapi:check": "tsx scripts/contrato-openapi.ts --check",
+    "resumo:ci": "tsx scripts/resumo-ci.ts",
     "test": "bddgen && playwright test",
     "test:relatorio": "playwright show-report"
   },

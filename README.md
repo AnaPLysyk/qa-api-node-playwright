@@ -89,9 +89,11 @@ Não há pasta `pom/`: Page Object serve só para testes de interface, e esta AP
 | ID | O que prova |
 | --- | --- |
 | `@CT-001` | criar devolve `201`, identificador e dados iguais ao pedido; o registro pode ser consultado |
-| `@CT-002` | segundo pedido para o mesmo horário e profissional devolve `409`; o primeiro continua intacto; o segundo não foi criado |
-| `@CT-003` | cancelar devolve `200` e `status: cancelado`; a consulta confirma; cancelar de novo devolve `409` |
+| `@CT-002` | segundo pedido para o mesmo horário e profissional devolve `409`; o primeiro continua intacto; o segundo não foi criado (provado por comportamento: depois de cancelar o primeiro, o horário fica livre) |
+| `@CT-003` | cancelar devolve `200` e `status: cancelado`; a consulta confirma; cancelar de novo devolve `409`; o horário volta a ficar disponível |
 | `@CT-004` a `@CT-007` | extras: dados inválidos (`400`), consulta inexistente (`404`), horário no passado (`422`) e conflito com horário escrito em outro fuso |
+| `@CT-008` | duas solicitações simultâneas para o mesmo horário: uma `201`, a outra `409`. Vale para esta API em memória, num processo; não prova segurança com várias instâncias nem com banco real |
+| `@CT-009` | corpo que não é JSON válido (`400`) ou sem `Content-Type` (`415`), em vez de `500` |
 
 ## Como ler o resultado
 
@@ -101,4 +103,4 @@ Não há pasta `pom/`: Page Object serve só para testes de interface, e esta AP
 
 ## GitHub Actions
 
-O workflow [testes.yml](.github/workflows/testes.yml) roda a cada push na `main`, em pull request e manualmente: instala as dependências, verifica os tipos, confere o contrato, executa os cenários, publica o resumo e guarda o relatório como artefato. O status vem da execução real; qualquer falha deixa o workflow vermelho.
+O workflow [testes.yml](.github/workflows/testes.yml) roda a cada push na `main`, em pull request e manualmente: instala as dependências, verifica os tipos, confere o contrato, executa os cenários, guarda o relatório como artefato e, em push na `main`, publica o resumo da execução (commit, data, resultado) na branch `evidencias`, que o [portfólio](https://anaplysyk.github.io/AnaPLysyk/) lê. O status vem da execução real; qualquer falha deixa o workflow vermelho.

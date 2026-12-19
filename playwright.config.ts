@@ -16,7 +16,8 @@ export default defineConfig({
   workers: process.env.CI ? 2 : undefined,
   forbidOnly: !!process.env.CI,
   reporter: [
-    ['list'],
+    // No CI, o reporter 'github' marca no próprio commit/PR o cenário que falhou.
+    process.env.CI ? ['github'] : ['list'],
     ['html', { open: 'never', outputFolder: 'playwright-report' }],
     ['json', { outputFile: 'test-results/resultado.json' }],
   ],

@@ -46,6 +46,11 @@ jobs:
           console.log('## Resultado dos testes\n\n| Passaram | Falharam | Instáveis | Ignorados |\n|---|---|---|---|\n| '+e.expected+' | '+e.unexpected+' | '+e.flaky+' | '+e.skipped+' |')
           " >> "$GITHUB_STEP_SUMMARY"
 
+      # Resumo público da execução (commit, data, resultado, cenários), gerado do mesmo relatório real.
+      - name: Gerar resumo público da execução
+        if: always()
+        run: npm run resumo:ci
+
       # O relatório HTML guarda, por cenário, o que foi enviado e recebido (anexo evidencia-http.json).
       - name: Guardar relatório Playwright
         if: always()
@@ -56,6 +61,15 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
+      - name: Guardar resumo da execução
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: resumo-ci
+          path: resumo-ci.json
+          retention-days: 1
+          if-no-files-found: ignore
+
       - name: Guardar resultados brutos em caso de falha
         if: failure()
         uses: actions/upload-artifact@v4
@@ -64,3 +78,39 @@ jobs:
           path: test-results/
           retention-days: 14
           if-no-files-found: ignore
+
+  # Publica o resumo na branch "evidencias" para o portfólio ler. Fica em um job separado de propósito:
+  # só aqui existe permissão de escrita, e este job não instala dependências nem roda código do projeto.
+  # Só roda em push na main (nunca em pull request) e publica a execução real, passando ou falhando.
+  publicar-resumo:
+    needs: testes
+    if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && needs.testes.result != 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    concurrency:
+      group: publicar-resumo
+      cancel-in-progress: false
+    steps:
+      - name: Baixar resumo da execução
+        uses: actions/download-artifact@v4
+        with:
+          name: resumo-ci
+          path: resumo
+        continue-on-error: true
+
+      - name: Publicar na branch evidencias
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          if [ ! -f resumo/resumo-ci.json ]; then echo "Sem resumo para publicar (os testes não chegaram a rodar)."; exit 0; fi
+          node -e "const j=JSON.parse(require('fs').readFileSync('resumo/resumo-ci.json','utf8'));if(!j.commit||!j.resultado)throw new Error('resumo incompleto')"
+          test "$(wc -c < resumo/resumo-ci.json)" -lt 200000
+          mkdir publicar && cp resumo/resumo-ci.json publicar/ultima-execucao.json && cd publicar
+          git init -q -b evidencias
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ultima-execucao.json
+          git commit -q -m "Resumo da execução ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" evidencias
